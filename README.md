@@ -2,7 +2,7 @@
 
 Civic Connect is a Django-based civic issue reporting and management platform.
 
-Users cacn log in and report civic issues that needs resolving. There is an upvote system that can determine the intensity of the issue and a user can see the status of their reported issue on their dashboard.
+Users can log in and report civic issues that needs resolving. There is an upvote system that can determine the intensity of the issue and a user can see the status of their reported issue on their dashboard.
 
 ## Setup
 
