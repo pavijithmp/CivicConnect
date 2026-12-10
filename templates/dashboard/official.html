@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Official dashboard | Civic Connect{% endblock %}
+
+{% block content %}
+<section class="account-page">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">OFFICIAL WORKSPACE</p>
+        <h2>Assigned issue reports</h2>
+      </div>
+      <form method="get" class="d-flex gap-2">
+        <select class="form-select" name="status" aria-label="Filter by status">
+          <option value="">All statuses</option>
+          {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-outline-primary" type="submit">Filter</button>
+      </form>
+    </div>
+
+    <div class="report-list mt-3">
+      {% for issue in assigned_issues %}
+        <article class="report-row align-items-start">
+          <div class="report-main">
+            <h3><a href="{% url 'issues:detail' issue.pk %}">{{ issue.title }}</a></h3>
+            <p>{{ issue.jurisdiction.name }} · {{ issue.created_at|date:"M j, Y" }}</p>
+          </div>
+          <span class="issue-status status-{{ issue.status }}">{{ issue.get_status_display }}</span>
+          <form method="post" action="{% url 'dashboard:update-status' issue.pk %}" class="d-grid gap-2 official-status-form">
+            {% csrf_token %}
+            <label class="form-label mb-0" for="status-note-{{ issue.pk }}">Set report status</label>
+            <textarea class="form-control" id="status-note-{{ issue.pk }}" name="description" rows="2" maxlength="1000" placeholder="Update note (optional)"></textarea>
+            {% for value, label in status_choices %}
+              <button
+                class="btn {% if issue.status == value %}btn-secondary{% else %}btn-outline-primary{% endif %} btn-sm"
+                type="submit"
+                name="status"
+                value="{{ value }}"
+                {% if issue.status == value %}disabled aria-current="true"{% endif %}>
+                {{ label }}
+              </button>
+            {% endfor %}
+          </form>
+        </article>
+      {% empty %}
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true">✓</div>
+          <h3>No assigned reports found</h3>
+          <p>Issues assigned to you will appear here.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

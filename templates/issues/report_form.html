@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Report a public issue | Civic Connect{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="{% static 'css/issue-map.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="report-page">
+  <div class="container">
+    <header class="report-page-heading">
+      <p class="eyebrow">COMMUNITY ISSUE REPORT</p>
+      <h1>Tell us what needs attention</h1>
+      <p>Share clear details and the exact location. Reports are routed to the designated department for the selected jurisdiction and category.</p>
+    </header>
+
+    {% if not jurisdictions_available %}
+      <div class="alert alert-warning" role="alert">
+        No active municipality or panchayat is configured yet. A platform administrator
+        needs to add a jurisdiction before reports can be submitted.
+      </div>
+    {% endif %}
+
+    <form class="report-form" method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label" for="{{ form.title.id_for_label }}">Issue title</label>
+          {{ form.title }}
+          {% for error in form.title.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="{{ form.description.id_for_label }}">Description</label>
+          {{ form.description }}
+          {% for error in form.description.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.category.id_for_label }}">Category</label>
+          {{ form.category }}
+          {% for error in form.category.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.severity.id_for_label }}">Severity</label>
+          {{ form.severity }}
+          {% for error in form.severity.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="{{ form.jurisdiction.id_for_label }}">Municipality or panchayat</label>
+          {{ form.jurisdiction }}
+          {% for error in form.jurisdiction.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <section class="location-picker" aria-labelledby="location-picker-heading">
+        <div class="location-picker-header">
+          <div>
+            <h2 id="location-picker-heading">Issue location</h2>
+            <p>Use your current location or click and drag the marker to mark the exact problem location.</p>
+          </div>
+          <button class="btn btn-outline-primary" id="useCurrentLocation" type="button">
+            <span aria-hidden="true">◎</span> Use My Current Location
+          </button>
+        </div>
+
+        <p id="locationStatus" class="location-status" role="status" aria-live="polite">
+          {% if form.latitude.value and form.longitude.value %}
+            Location selected. Drag the marker or click another position to adjust it.
+          {% else %}
+            No location selected. Click anywhere on the map to place the marker.
+          {% endif %}
+        </p>
+        <p class="manual-selection-note">
+          <strong>Manual selection:</strong> Click anywhere on the map to place the marker, then drag it to adjust the exact location.
+        </p>
+
+        <div id="issueLocationMap"
+             class="issue-location-map"
+             role="region"
+             aria-label="Interactive map for selecting the issue location"
+             data-center-lat="{{ map_center_latitude }}"
+             data-center-lon="{{ map_center_longitude }}"
+             data-default-zoom="{{ map_default_zoom }}"
+             data-initial-lat="{{ form.latitude.value|default:'' }}"
+             data-initial-lon="{{ form.longitude.value|default:'' }}"></div>
+
+        {% for error in form.latitude.errors %}<div class="field-error">Latitude: {{ error }}</div>{% endfor %}
+        {% for error in form.longitude.errors %}<div class="field-error">Longitude: {{ error }}</div>{% endfor %}
+        {{ form.latitude }}
+        {{ form.longitude }}
+      </section>
+
+      <div class="mt-4">
+        <label class="form-label" for="{{ form.images.id_for_label }}">Photographs (required; up to 5, max 5 MB each)</label>
+        {{ form.images }}
+        <div class="form-text">Upload at least one photograph. Accepted formats: JPEG, PNG, and WebP.</div>
+        {% for error in form.images.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+      </div>
+
+      <div class="form-actions">
+        <a class="btn btn-outline-secondary" href="{% url 'issues:map' %}">Cancel</a>
+        <button class="btn btn-primary" type="submit" {% if not jurisdictions_available %}disabled{% endif %}>
+          Submit report
+        </button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{% static 'js/issue-location-picker.js' %}" defer></script>
+{% endblock %}

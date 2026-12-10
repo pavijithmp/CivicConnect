@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Sign in | Civic Connect{% endblock %}
+
+{% block content %}
+<section class="account-page">
+  <div class="container">
+    <div class="auth-card">
+      <p class="eyebrow">WELCOME BACK</p>
+      <h1>Sign in to Civic Connect</h1>
+      <p class="auth-intro">Sign in to submit a public issue report.</p>
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.username.id_for_label }}">Username</label>
+          {{ form.username }}
+          {% for error in form.username.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+          {{ form.password }}
+          {% for error in form.password.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+        </div>
+        <button class="btn btn-primary w-100 mt-2" type="submit">Sign in</button>
+      </form>
+      <p class="auth-footnote">New to Civic Connect? <a href="{% url 'accounts:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Create a citizen account</a>.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

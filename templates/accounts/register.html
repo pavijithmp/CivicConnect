@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Create account | Civic Connect{% endblock %}
+
+{% block content %}
+<section class="account-page">
+  <div class="container">
+    <div class="auth-card">
+      <p class="eyebrow">JOIN YOUR COMMUNITY</p>
+      <h1>Create a citizen account</h1>
+      <p class="auth-intro">Report local issues and support reports from other residents.</p>
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+      {% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+            {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+        <button class="btn btn-primary w-100 mt-2" type="submit">Create account</button>
+      </form>
+      <p class="auth-footnote">Already have an account? <a href="{% url 'accounts:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Sign in</a>.</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

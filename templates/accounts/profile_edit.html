@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Edit profile | Civic Connect{% endblock %}
+
+{% block content %}
+<section class="account-page">
+  <div class="container">
+    <div class="auth-card">
+      <p class="eyebrow">MY ACCOUNT</p>
+      <h1>Edit profile</h1>
+      <form method="post" class="mt-4">
+        {% csrf_token %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for error in field.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+          </div>
+        {% endfor %}
+        <div class="form-actions">
+          <a class="btn btn-outline-primary" href="{% url 'accounts:profile' %}">Cancel</a>
+          <button class="btn btn-primary" type="submit">Save changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

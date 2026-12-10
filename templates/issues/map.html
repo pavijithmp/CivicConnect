@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Explore the issue map | Civic Connect{% endblock %}
+
+{% block extra_head %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="{% static 'css/issue-map.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="map-page">
+  <div class="container">
+    <header class="map-page-heading">
+      <div>
+        <p class="eyebrow">PUBLIC ISSUE MAP</p>
+        <h1>Explore local reports</h1>
+        <p>Browse reported public infrastructure issues and their current status.</p>
+      </div>
+      <a class="btn btn-outline-primary" href="{% url 'dashboard:home' %}">Back to home</a>
+    </header>
+
+    <form class="map-filters" id="issueFilters" role="search">
+      <div class="filter-search">
+        <label for="issueSearch">Search reports</label>
+        <input id="issueSearch" name="q" type="search" maxlength="100"
+               placeholder="Search title or description">
+      </div>
+      <div class="filter-select">
+        <label for="categoryFilter">Category</label>
+        <select id="categoryFilter" name="category">
+          <option value="">All categories</option>
+          {% for value, label in categories %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="filter-select">
+        <label for="statusFilter">Status</label>
+        <select id="statusFilter" name="status">
+          <option value="">All statuses</option>
+          {% for value, label in statuses %}
+            <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-outline-secondary filter-reset" id="resetFilters" type="reset">
+        Clear filters
+      </button>
+    </form>
+
+    <div class="map-toolbar">
+      <p class="map-results" id="mapMessage" role="status" aria-live="polite">
+        Loading reports…
+      </p>
+      <div class="map-actions">
+        <button class="btn btn-outline-primary" id="locateMe" type="button">
+          <span aria-hidden="true">◎</span> Locate me
+        </button>
+        <button class="btn btn-outline-primary" id="selectLocation" type="button"
+                aria-pressed="false">
+          Choose a location
+        </button>
+      </div>
+    </div>
+
+    <div class="map-layout">
+      <div class="map-card">
+        <div id="issueMap"
+             class="issue-map"
+             role="region"
+             aria-label="Interactive map showing public issue reports"
+             data-issues-url="{% url 'issues:map-data' %}"
+             data-center-lat="{{ map_center_latitude }}"
+             data-center-lon="{{ map_center_longitude }}"
+             data-default-zoom="{{ map_default_zoom }}"
+             data-initial-lat="{{ initial_latitude }}"
+             data-initial-lon="{{ initial_longitude }}"
+             data-select-mode="{{ selection_mode|yesno:'true,false' }}"
+             data-report-url="{{ report_url }}"></div>
+        <div class="map-attribution-note">
+          Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>
+        </div>
+      </div>
+
+      <aside class="map-sidebar" aria-label="Map information">
+        <section class="map-info-card">
+          <h2>Issue categories</h2>
+          <ul class="category-legend">
+            {% for value, label in categories %}
+              <li><span class="legend-swatch" data-category="{{ value }}"></span>{{ label }}</li>
+            {% endfor %}
+          </ul>
+        </section>
+        <section class="map-info-card location-card">
+          <span class="location-card-icon" aria-hidden="true">⌖</span>
+          <h2>Select a location</h2>
+          <p>Choose “Choose a location”, then click the map or drag the marker.</p>
+          <div class="coordinates" aria-live="polite">
+            <span>Latitude <strong id="selectedLatitude">—</strong></span>
+            <span>Longitude <strong id="selectedLongitude">—</strong></span>
+          </div>
+          <a class="btn btn-primary btn-sm report-location-link" id="reportAtLocation"
+             href="{% url 'issues:create' %}" hidden>Report an issue at this location</a>
+          <p class="location-help">The selected coordinates will carry over to the report form.</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{% static 'js/issue-map.js' %}" defer></script>
+{% endblock %}

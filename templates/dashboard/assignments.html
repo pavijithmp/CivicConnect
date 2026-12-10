@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Manage reports | Civic Connect{% endblock %}
+
+{% block content %}
+<section class="account-page">
+  <div class="container">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">ADMINISTRATOR WORKSPACE</p>
+        <h1>Manage issue reports</h1>
+        <p class="section-copy">Review reports routed to departments and filter the full report register by jurisdiction or department.</p>
+      </div>
+    </div>
+
+    <section class="mt-4" aria-labelledby="report-register-heading">
+      <div class="section-heading">
+        <div>
+          <h2 id="report-register-heading">All reports</h2>
+          <p class="section-copy">Department and jurisdiction are shown for each report. Reports without a configured route remain available for manual assignment below.</p>
+        </div>
+      </div>
+
+      <form method="get" class="row g-2 align-items-end mt-2">
+        <div class="col-md-4">
+          <label class="form-label" for="filter-jurisdiction">Jurisdiction</label>
+          <select class="form-select" id="filter-jurisdiction" name="jurisdiction">
+            <option value="">All jurisdictions</option>
+            {% for jurisdiction in jurisdictions %}
+              <option value="{{ jurisdiction.pk }}" {% if report_filters.jurisdiction == jurisdiction.pk|stringformat:"s" %}selected{% endif %}>
+                {{ jurisdiction.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label" for="filter-department">Department</label>
+          <select class="form-select" id="filter-department" name="department">
+            <option value="">All departments</option>
+            {% for department in departments %}
+              <option value="{{ department.pk }}" {% if report_filters.department == department.pk|stringformat:"s" %}selected{% endif %}>
+                {{ department.name }} — {{ department.jurisdiction.name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="filter-report-status">Status</label>
+          <select class="form-select" id="filter-report-status" name="status">
+            <option value="">All statuses</option>
+            {% for value, label in report_status_choices %}
+              <option value="{{ value }}" {% if report_filters.status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-1 d-grid">
+          <button class="btn btn-outline-primary" type="submit">Filter</button>
+        </div>
+      </form>
+
+      <div class="report-list mt-3">
+        {% for report in reports_page %}
+          <article class="report-row align-items-start">
+            <div class="report-main">
+              <h3><a href="{% url 'issues:detail' report.pk %}">{{ report.title }}</a></h3>
+              <p>
+                {{ report.jurisdiction.name }} ·
+                {% if report.current_assignment %}
+                  {{ report.current_assignment.department.name }}
+                {% else %}
+                  Awaiting department assignment
+                {% endif %}
+                · {{ report.get_category_display }} · {{ report.created_at|date:"M j, Y" }}
+              </p>
+              <span class="issue-status status-{{ report.status }}">{{ report.get_status_display }}</span>
+            </div>
+            <p class="mb-0"><strong>{{ report.vote_count }}</strong> {{ report.vote_count|pluralize:"upvote,upvotes" }}</p>
+          </article>
+        {% empty %}
+          <div class="empty-state">
+            <h3>No reports match these filters</h3>
+            <p>Try selecting a different jurisdiction or department.</p>
+          </div>
+        {% endfor %}
+      </div>
+
+      {% if reports_page.has_other_pages %}
+        <nav class="mt-3" aria-label="Report register pages">
+          <ul class="pagination justify-content-center">
+            {% if reports_page.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?jurisdiction={{ report_filters.jurisdiction }}&amp;department={{ report_filters.department }}&amp;status={{ report_filters.status }}&amp;page={{ reports_page.previous_page_number }}">Previous</a>
+              </li>
+            {% endif %}
+            <li class="page-item disabled"><span class="page-link">Page {{ reports_page.number }} of {{ reports_page.paginator.num_pages }}</span></li>
+            {% if reports_page.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?jurisdiction={{ report_filters.jurisdiction }}&amp;department={{ report_filters.department }}&amp;status={{ report_filters.status }}&amp;page={{ reports_page.next_page_number }}">Next</a>
+              </li>
+            {% endif %}
+          </ul>
+        </nav>
+      {% endif %}
+    </section>
+
+    <div class="section-heading mt-5">
+      <div>
+        <h2>Reports needing manual assignment</h2>
+        <p class="section-copy">Reports without an active category routing are held here for review and assignment.</p>
+      </div>
+    </div>
+    <div class="report-list mt-4">
+      {% for issue in queued_issues %}
+        <article class="report-row align-items-start">
+          <div class="report-main">
+            <h2><a href="{% url 'issues:detail' issue.pk %}">{{ issue.title }}</a></h2>
+            <p>{{ issue.jurisdiction.name }} · {{ issue.get_category_display }} · {{ issue.created_at|date:"M j, Y" }}</p>
+            <span class="issue-status status-{{ issue.status }}">{{ issue.get_status_display }}</span>
+          </div>
+
+          {% if issue.review_statuses %}
+            <form method="post" action="{% url 'dashboard:review-status' issue.pk %}" class="d-grid gap-2">
+              {% csrf_token %}
+              <label class="form-label" for="review-status-{{ issue.pk }}">Review decision</label>
+              <select class="form-select" id="review-status-{{ issue.pk }}" name="status" required>
+                <option value="">Choose a status</option>
+                {% for value, label in issue.review_statuses %}
+                  <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+              <textarea class="form-control" name="description" rows="2" maxlength="1000" placeholder="Update note (optional)"></textarea>
+              <button class="btn btn-outline-primary btn-sm" type="submit">Save review</button>
+            </form>
+          {% endif %}
+
+          {% if issue.assignment_form %}
+            <form method="post" action="{% url 'dashboard:assign-issue' issue.pk %}" class="d-grid gap-2">
+              {% csrf_token %}
+              <div>
+                {{ issue.assignment_form.department.label_tag }}
+                {{ issue.assignment_form.department }}
+                {% for error in issue.assignment_form.department.errors %}
+                  <div class="invalid-feedback d-block">{{ error }}</div>
+                {% endfor %}
+              </div>
+              <div>
+                {{ issue.assignment_form.assigned_official.label_tag }}
+                {{ issue.assignment_form.assigned_official }}
+                {% for error in issue.assignment_form.assigned_official.errors %}
+                  <div class="invalid-feedback d-block">{{ error }}</div>
+                {% endfor %}
+              </div>
+              {% for error in issue.assignment_form.non_field_errors %}
+                <div class="alert alert-danger mb-0">{{ error }}</div>
+              {% endfor %}
+              <button class="btn btn-primary btn-sm" type="submit">Assign report</button>
+            </form>
+          {% endif %}
+        </article>
+      {% empty %}
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true">✓</div>
+          <h2>No reports need manual assignment</h2>
+          <p>Reports with configured department routing are sent directly to that department.</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
